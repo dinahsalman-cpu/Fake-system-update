@@ -55,7 +55,7 @@ class SetupActivity : AppCompatActivity() {
     private var keepScreenOn = true
     private var selectedStyle = "stock"
     private var selectedExitMethod = "triple_tap"
-    private var appPinningEnabled = true
+    private var appPinningEnabled = false
     private var scheduleMode = "now"
     private var scheduledTimeMillis = 0L
     private var intervalHours = 4
@@ -373,10 +373,10 @@ class SetupActivity : AppCompatActivity() {
 
     private fun setupAppPinningToggle() {
         val switch = findViewById<SwitchMaterial>(R.id.switch_app_pinning)
-        switch.isChecked = true
-        switch.setOnCheckedChangeListener { _, isChecked ->
-            appPinningEnabled = isChecked
-        }
+        // Screen pinning is intentionally disabled so users can always leave the demo.
+        switch.isChecked = false
+        switch.isEnabled = false
+        appPinningEnabled = false
     }
 
     // ==================== Schedule Mode Toggle Group ====================
