@@ -176,12 +176,8 @@ class FakeUpdateActivity : AppCompatActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
-        computeEdgeDimensions()
-        setupLockdown()
-        enterImmersiveMode()
-        if (appPinningEnabled) {
-            startScreenPinning()
-        }
+        // Safety: keep Android system navigation and emergency controls available.
+        // This simulation never enables kiosk mode, screen pinning, or immersive hiding.
         startProgressTimer()
         startStyleAnimations()
 
@@ -434,89 +430,19 @@ class FakeUpdateActivity : AppCompatActivity() {
             }
         }
 
-        // Block all edge touches (fallback if screen pinning unavailable)
-        if (ev.action == MotionEvent.ACTION_DOWN) {
-            val x = ev.rawX.toInt()
-            val y = ev.rawY.toInt()
-            if (y < topEdge ||
-                y > screenHeight - bottomEdge ||
-                x < sideEdge ||
-                x > screenWidth - sideEdge) {
-                return true
-            }
-        }
-
         return super.dispatchTouchEvent(ev)
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (exitMethod == "volume_up" && keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
-            val now = System.currentTimeMillis()
-            if (now - lastVolumeUpTime > 1000) {
-                volumeUpCount = 1
-            } else {
-                volumeUpCount++
-            }
-            lastVolumeUpTime = now
-            if (volumeUpCount >= 3) {
-                volumeUpCount = 0
-                navigateToReveal()
-            }
-            return true
-        }
+    // Android navigation and hardware keys remain controlled by the operating system.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean =
+        super.onKeyDown(keyCode, event)
 
-        return when (keyCode) {
-            KeyEvent.KEYCODE_VOLUME_UP,
-            KeyEvent.KEYCODE_VOLUME_DOWN,
-            KeyEvent.KEYCODE_VOLUME_MUTE,
-            KeyEvent.KEYCODE_CAMERA,
-            KeyEvent.KEYCODE_SEARCH,
-            KeyEvent.KEYCODE_MENU,
-            KeyEvent.KEYCODE_APP_SWITCH -> true
-            else -> super.onKeyDown(keyCode, event)
-        }
-    }
-
-    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        return when (keyCode) {
-            KeyEvent.KEYCODE_VOLUME_UP,
-            KeyEvent.KEYCODE_VOLUME_DOWN,
-            KeyEvent.KEYCODE_VOLUME_MUTE,
-            KeyEvent.KEYCODE_CAMERA,
-            KeyEvent.KEYCODE_SEARCH,
-            KeyEvent.KEYCODE_MENU,
-            KeyEvent.KEYCODE_APP_SWITCH -> true
-            else -> super.onKeyUp(keyCode, event)
-        }
-    }
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean =
+        super.onKeyUp(keyCode, event)
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        Toast.makeText(this, R.string.update_home_disabled, Toast.LENGTH_SHORT).show()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        enterImmersiveMode()
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (isExiting) return
-        if (hasFocus) {
-            enterImmersiveMode()
-        } else {
-            immersiveHandler.postDelayed({ if (!isExiting) enterImmersiveMode() }, 200)
-        }
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (isExiting) return
-        val bringBackIntent = Intent(this, FakeUpdateActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        startActivity(bringBackIntent)
+        super.onBackPressed()
     }
 
     private fun triggerHaptic() {
